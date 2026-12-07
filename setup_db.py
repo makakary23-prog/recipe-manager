@@ -1,213 +1,109 @@
-"""Создание таблиц и заполнение базы демонстрационными данными.
+"""Создаёт таблицы в MySQL и добавляет демонстрационные данные.
 
-Запуск:
-    py setup_db.py
-
-Скрипт безопасен для повторного запуска: схема создаётся через CREATE TABLE
-IF NOT EXISTS, а демонстрационные данные добавляются только в пустую базу.
+Запуск: python setup_db.py
+Все старые данные программы будут удалены.
 """
 
-from __future__ import annotations
+import os
 
-from config import DB_CONFIG
-from db import Database, apply_schema
+from db import run_script
+from models import Category, Ingredient, Recipe
+from repository import CategoryRepository, RecipeRepository
+
+SCHEMA_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "sql", "schema.sql"
+)
 
 CATEGORIES = [
-    ("Супы", "Первые блюда"),
-    ("Салаты", "Холодные и тёплые салаты"),
-    ("Горячее", "Основные блюда"),
-    ("Десерты", "Сладкие блюда и выпечка"),
-    ("Напитки", "Напитки и коктейли"),
-]
-
-INGREDIENTS = [
-    ("Вода", "мл"),
-    ("Говядина", "г"),
-    ("Капуста", "г"),
-    ("Картофель", "г"),
-    ("Курица", "г"),
-    ("Лук", "г"),
-    ("Масло растительное", "мл"),
-    ("Молоко", "мл"),
-    ("Морковь", "г"),
-    ("Мука", "г"),
-    ("Огурец", "г"),
-    ("Перец чёрный", "г"),
-    ("Помидор", "г"),
-    ("Рис", "г"),
-    ("Сахар", "г"),
-    ("Сметана", "г"),
-    ("Соль", "г"),
-    ("Сыр", "г"),
-    ("Чеснок", "г"),
-    ("Яйцо", "шт"),
+    Category("Завтраки", "Блюда для утра"),
+    Category("Супы", "Первые блюда"),
+    Category("Основные блюда", "Горячее на обед и ужин"),
+    Category("Десерты", "Сладкое к чаю"),
 ]
 
 RECIPES = [
-    {
-        "title": "Куриный суп с овощами",
-        "description": (
-            "Лёгкий домашний суп на курином бульоне. Курицу отварить до готовности, "
-            "добавить нарезанный картофель, морковь и лук, варить 15–20 минут. "
-            "В конце посолить и поперчить."
-        ),
-        "category": "Супы",
-        "servings": 4,
-        "cooking_time": 60,
-        "ingredients": [
-            ("Курица", 500),
-            ("Картофель", 400),
-            ("Морковь", 150),
-            ("Лук", 100),
-            ("Вода", 2000),
-            ("Соль", 5),
-            ("Перец чёрный", 2),
+    Recipe(
+        title="Омлет с сыром",
+        description="Быстрый завтрак.\n1. Взбить яйца с молоком.\n"
+                    "2. Вылить на сковороду.\n3. Посыпать сыром.",
+        category_id=None,
+        category_name="Завтраки",
+        servings=1,
+        cooking_time=10,
+        ingredients=[
+            Ingredient("Яйцо куриное", 2, "шт."),
+            Ingredient("Молоко", 50, "мл"),
+            Ingredient("Сыр", 30, "г"),
+            Ingredient("Соль", 1, "щепотка"),
         ],
-    },
-    {
-        "title": "Овощной салат",
-        "description": (
-            "Свежий летний салат. Помидоры и огурцы нарезать, лук нашинковать, "
-            "заправить растительным маслом и посолить."
-        ),
-        "category": "Салаты",
-        "servings": 2,
-        "cooking_time": 15,
-        "ingredients": [
-            ("Помидор", 200),
-            ("Огурец", 200),
-            ("Лук", 50),
-            ("Масло растительное", 30),
-            ("Соль", 3),
+    ),
+    Recipe(
+        title="Борщ",
+        description="Классический борщ.\n1. Сварить бульон.\n"
+                    "2. Добавить овощи.\n3. Варить 20 минут.",
+        category_id=None,
+        category_name="Супы",
+        servings=4,
+        cooking_time=90,
+        ingredients=[
+            Ingredient("Говядина", 500, "г"),
+            Ingredient("Свёкла", 2, "шт."),
+            Ingredient("Капуста", 300, "г"),
+            Ingredient("Картофель", 3, "шт."),
+            Ingredient("Морковь", 1, "шт."),
+            Ingredient("Лук", 1, "шт."),
         ],
-    },
-    {
-        "title": "Картофельная запеканка с сыром",
-        "description": (
-            "Картофель отварить и размять с молоком. Выложить половину в форму, "
-            "добавить слой сыра, накрыть оставшимся картофелем. Запекать 25 минут "
-            "при 180 °C."
-        ),
-        "category": "Горячее",
-        "servings": 4,
-        "cooking_time": 50,
-        "ingredients": [
-            ("Картофель", 800),
-            ("Сыр", 200),
-            ("Молоко", 150),
-            ("Сметана", 100),
-            ("Яйцо", 2),
-            ("Соль", 5),
+    ),
+    Recipe(
+        title="Паста карбонара",
+        description="Паста с беконом и сливочным соусом.\n"
+                    "1. Отварить пасту.\n2. Обжарить бекон.\n"
+                    "3. Смешать с яйцом и сыром.",
+        category_id=None,
+        category_name="Основные блюда",
+        servings=2,
+        cooking_time=25,
+        ingredients=[
+            Ingredient("Спагетти", 200, "г"),
+            Ingredient("Бекон", 100, "г"),
+            Ingredient("Яйцо куриное", 2, "шт."),
+            Ingredient("Сыр", 50, "г"),
         ],
-    },
-    {
-        "title": "Домашние блины",
-        "description": (
-            "Взбить яйца с сахаром и солью, влить молоко, всыпать муку и перемешать "
-            "до однородности. Жарить тонкие блины на разогретой сковороде."
-        ),
-        "category": "Десерты",
-        "servings": 4,
-        "cooking_time": 30,
-        "ingredients": [
-            ("Мука", 300),
-            ("Молоко", 500),
-            ("Яйцо", 3),
-            ("Сахар", 30),
-            ("Соль", 3),
-            ("Масло растительное", 30),
+    ),
+    Recipe(
+        title="Шоколадный брауни",
+        description="Влажный шоколадный пирог.\n1. Растопить шоколад.\n"
+                    "2. Смешать с сахаром и яйцами.\n3. Выпекать 25 минут.",
+        category_id=None,
+        category_name="Десерты",
+        servings=6,
+        cooking_time=40,
+        ingredients=[
+            Ingredient("Шоколад тёмный", 100, "г"),
+            Ingredient("Сливочное масло", 100, "г"),
+            Ingredient("Сахар", 150, "г"),
+            Ingredient("Яйцо куриное", 2, "шт."),
+            Ingredient("Мука", 80, "г"),
         ],
-    },
+    ),
 ]
 
 
-def seed_demo_data(database: Database) -> bool:
-    """Добавляет демонстрационные данные, если база ещё пустая."""
-    row = database.fetch_one("SELECT COUNT(*) AS total FROM recipes")
-    if row and int(row["total"]) > 0:
-        print("Демонстрационные данные уже есть — пропускаю заполнение.")
-        return False
+def main():
+    run_script(SCHEMA_PATH)
+    print("Таблицы созданы.")
 
-    with database.transaction() as cursor:
-        for name, description in CATEGORIES:
-            cursor.execute(
-                """
-                INSERT INTO categories (name, description)
-                VALUES (%s, %s)
-                ON DUPLICATE KEY UPDATE name = VALUES(name)
-                """,
-                (name, description),
-            )
+    category_repo = CategoryRepository()
+    category_ids = {}
+    for category in CATEGORIES:
+        category_ids[category.name] = category_repo.add(category)
+    print(f"Категорий добавлено: {len(category_ids)}")
 
-        for name, unit in INGREDIENTS:
-            cursor.execute(
-                """
-                INSERT INTO ingredients (name, unit)
-                VALUES (%s, %s)
-                ON DUPLICATE KEY UPDATE unit = VALUES(unit)
-                """,
-                (name, unit),
-            )
-
-        for recipe in RECIPES:
-            cursor.execute(
-                """
-                INSERT INTO recipes
-                    (title, description, category_id, servings, cooking_time)
-                VALUES (
-                    %s, %s,
-                    (SELECT id FROM categories WHERE name = %s),
-                    %s, %s
-                )
-                """,
-                (
-                    recipe["title"],
-                    recipe["description"],
-                    recipe["category"],
-                    recipe["servings"],
-                    recipe["cooking_time"],
-                ),
-            )
-            recipe_id = int(cursor.lastrowid)
-            for ingredient_name, amount in recipe["ingredients"]:
-                cursor.execute(
-                    """
-                    INSERT INTO recipe_ingredients
-                        (recipe_id, ingredient_id, amount)
-                    VALUES (
-                        %s,
-                        (SELECT id FROM ingredients WHERE name = %s),
-                        %s
-                    )
-                    """,
-                    (recipe_id, ingredient_name, amount),
-                )
-
-    print(f"Добавлено рецептов: {len(RECIPES)}.")
-    return True
-
-
-def main() -> None:
-    database = Database(DB_CONFIG)
-    database.check_connection()
-    print(f"Подключение к MySQL установлено: {DB_CONFIG['host']}:{DB_CONFIG['port']}")
-    print(f"База данных: {DB_CONFIG['database']}")
-
-    apply_schema(database)
-    print("Схема базы данных применена.")
-
-    seed_demo_data(database)
-
-    categories = database.fetch_one("SELECT COUNT(*) AS total FROM categories")
-    ingredients = database.fetch_one("SELECT COUNT(*) AS total FROM ingredients")
-    recipes = database.fetch_one("SELECT COUNT(*) AS total FROM recipes")
-    print(
-        "Итого: категорий — {c}, ингредиентов — {i}, рецептов — {r}".format(
-            c=categories["total"],
-            i=ingredients["total"],
-            r=recipes["total"],
-        )
-    )
+    recipe_repo = RecipeRepository()
+    for recipe in RECIPES:
+        recipe.category_id = category_ids[recipe.category_name]
+        recipe_repo.add(recipe)
+    print(f"Рецептов добавлено: {len(RECIPES)}")
 
 
 if __name__ == "__main__":
