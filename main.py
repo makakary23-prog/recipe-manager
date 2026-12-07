@@ -1,52 +1,39 @@
-"""Точка входа приложения «Менеджер рецептов»."""
-
-from __future__ import annotations
+"""Точка входа: запускает программу «Менеджер рецептов»."""
 
 import sys
 import tkinter as tk
 from tkinter import messagebox
 
-from config import APP_TITLE, DB_CONFIG
-from db import Database, apply_schema
-from repository import CategoryRepository, IngredientRepository, RecipeRepository
+import mysql.connector
+
+from db import get_connection
 from service import RecipeService
 from ui import RecipeApp
 
 
-def create_service() -> RecipeService:
-    database = Database(DB_CONFIG)
-    database.check_connection()
-    apply_schema(database)
-    return RecipeService(
-        recipes=RecipeRepository(database),
-        categories=CategoryRepository(database),
-        ingredients=IngredientRepository(database),
-    )
-
-
-def show_startup_error(error: Exception) -> None:
-    root = tk.Tk()
-    root.withdraw()
-    messagebox.showerror(
-        "Не удалось подключиться к MySQL",
-        "Приложение не может подключиться к базе данных.\n\n"
-        f"{error}\n\n"
-        "Что проверить:\n"
-        "1. Сервер MySQL запущен (запустите start-mysql.bat).\n"
-        "2. Порт 3306 не занят другим приложением.\n"
-        "3. Параметры подключения в config.py совпадают с настройками MySQL.",
-    )
-    root.destroy()
-
-
-def main() -> int:
+def check_database():
+    """Проверяет подключение к MySQL. Возвращает текст ошибки или None."""
     try:
-        service = create_service()
-    except Exception as error:
-        show_startup_error(error)
+        get_connection().close()
+    except mysql.connector.Error as error:
+        return str(error)
+    return None
+
+
+def main():
+    problem = check_database()
+    if problem:
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showerror(
+            "Нет подключения к MySQL",
+            f"{problem}\n\nПроверьте, что служба MySQL84 запущена, "
+            "и настройки в файле config.py.",
+        )
+        root.destroy()
         return 1
 
-    app = RecipeApp(service)
+    app = RecipeApp(RecipeService())
     app.mainloop()
     return 0
 
