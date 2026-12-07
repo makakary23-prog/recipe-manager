@@ -1,39 +1,35 @@
-"""Модели предметной области «Менеджер рецептов»."""
-
-from __future__ import annotations
+"""Классы данных: категория, ингредиент и рецепт."""
 
 from dataclasses import dataclass, field
 
 
 @dataclass
 class Category:
-    id: int | None
+    """Категория рецептов."""
+
     name: str
     description: str = ""
+    id: int | None = None
 
 
 @dataclass
 class Ingredient:
-    id: int | None
-    name: str
-    unit: str = "г"
+    """Один ингредиент в составе рецепта."""
 
-
-@dataclass
-class RecipeIngredient:
-    ingredient_id: int
     name: str
     amount: float
-    unit: str = "г"
+    unit: str
 
 
 @dataclass
 class Recipe:
-    id: int | None
+    """Рецепт со списком ингредиентов."""
+
     title: str
-    description: str = ""
-    category_id: int | None = None
+    description: str
+    category_id: int | None
+    servings: int
+    cooking_time: int
+    ingredients: list[Ingredient] = field(default_factory=list)
+    id: int | None = None
     category_name: str = ""
-    servings: int = 1
-    cooking_time: int = 0
-    ingredients: list[RecipeIngredient] = field(default_factory=list)
