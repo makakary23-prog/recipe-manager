@@ -1,4 +1,4 @@
-"""Тёмная тема программы: цвета и стили в духе сайта Northstar."""
+"""Тёмная тема программы: цвета и стили окон."""
 
 from tkinter import font as tkfont
 from tkinter import ttk
