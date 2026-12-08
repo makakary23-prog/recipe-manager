@@ -5,6 +5,7 @@ from tkinter import messagebox, ttk
 
 from config import APP_TITLE
 from service import ServiceError
+from theme import apply_theme, style_listbox, style_text, style_window
 from validators import ValidationError
 
 ALL_CATEGORIES = "Все категории"
@@ -20,6 +21,7 @@ class RecipeApp(tk.Tk):
 
     def __init__(self, service):
         super().__init__()
+        apply_theme(self)
         self.service = service
         self.title(APP_TITLE)
         self.geometry("900x540")
@@ -71,9 +73,10 @@ class RecipeApp(tk.Tk):
             width=20,
         ).grid(row=1, column=3, padx=5, pady=(6, 0))
 
-        ttk.Button(frame, text="Найти", command=self.refresh_recipes).grid(
-            row=0, column=4, padx=5
-        )
+        ttk.Button(
+            frame, text="Найти", command=self.refresh_recipes,
+            style="Accent.TButton",
+        ).grid(row=0, column=4, padx=5)
         ttk.Button(frame, text="Сбросить", command=self.reset_filters).grid(
             row=1, column=4, padx=5, pady=(6, 0)
         )
@@ -109,7 +112,8 @@ class RecipeApp(tk.Tk):
         frame.pack(fill="x")
 
         ttk.Button(
-            frame, text="Добавить рецепт", command=self.add_recipe
+            frame, text="Добавить рецепт", command=self.add_recipe,
+            style="Accent.TButton",
         ).pack(side="left")
         ttk.Button(frame, text="Изменить", command=self.edit_recipe).pack(
             side="left", padx=5
@@ -222,6 +226,7 @@ class RecipeForm(tk.Toplevel):
         self.category_ids = {}
         self.title("Новый рецепт" if recipe is None else "Изменение рецепта")
         self.transient(parent)
+        style_window(self)
 
         self.title_var = tk.StringVar()
         self.category_var = tk.StringVar(value=NO_CATEGORY)
@@ -260,25 +265,30 @@ class RecipeForm(tk.Toplevel):
             row=4, column=0, sticky="nw", pady=2
         )
         self.description_text = tk.Text(frame, height=5, width=60, wrap="word")
+        style_text(self.description_text)
         self.description_text.grid(row=4, column=1, columnspan=3, pady=2)
 
         ttk.Label(frame, text="Ингредиенты:").grid(
             row=5, column=0, sticky="nw", pady=2
         )
         self.ingredients_text = tk.Text(frame, height=7, width=60, wrap="word")
+        style_text(self.ingredients_text)
         self.ingredients_text.grid(row=5, column=1, columnspan=3, pady=2)
 
         hint = (
             "Каждый ингредиент с новой строки:\n"
             "название; количество; единица (например: Мука; 200; г)"
         )
-        ttk.Label(frame, text=hint, foreground="gray").grid(
+        ttk.Label(frame, text=hint, style="Muted.TLabel").grid(
             row=6, column=1, columnspan=3, sticky="w"
         )
 
         buttons = ttk.Frame(frame)
         buttons.grid(row=7, column=1, columnspan=3, sticky="e", pady=(10, 0))
-        ttk.Button(buttons, text="Сохранить", command=self.save_form).pack(
+        ttk.Button(
+            buttons, text="Сохранить", command=self.save_form,
+            style="Accent.TButton",
+        ).pack(
             side="left"
         )
         ttk.Button(buttons, text="Отмена", command=self.destroy).pack(
@@ -334,6 +344,7 @@ class CategoryWindow(tk.Toplevel):
         super().__init__(parent)
         self.title("Категории")
         self.transient(parent)
+        style_window(self)
         self.service = service
         self.on_changed = on_changed
         self.categories = []
@@ -344,6 +355,7 @@ class CategoryWindow(tk.Toplevel):
         self.listbox = tk.Listbox(
             self, width=36, height=12, exportselection=False
         )
+        style_listbox(self.listbox)
         self.listbox.grid(row=0, column=0, rowspan=3, padx=10, pady=10)
         self.listbox.bind("<<ListboxSelect>>", self.on_select)
 
@@ -358,9 +370,10 @@ class CategoryWindow(tk.Toplevel):
 
         buttons = ttk.Frame(self)
         buttons.grid(row=2, column=1, columnspan=2, sticky="w", padx=10)
-        ttk.Button(buttons, text="Добавить", command=self.add_category).pack(
-            side="left"
-        )
+        ttk.Button(
+            buttons, text="Добавить", command=self.add_category,
+            style="Accent.TButton",
+        ).pack(side="left")
         ttk.Button(
             buttons, text="Сохранить", command=self.save_category_changes
         ).pack(side="left", padx=5)
